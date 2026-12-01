@@ -1,0 +1,27 @@
+# "اللي بيدري بيدري واللي ما بيدري كف عدس" — 60 s vertical cartoon (EN + AR)
+
+| File | What it is |
+|---|---|
+| `lebanese_proverb_en.mp4`, `lebanese_proverb_ar.mp4` | Finished videos (720x1280, 60 s, lip-synced voices) |
+| `voice_script.md` | Every spoken line, timing, max length, both languages, file names for recording |
+| `ai_video_prompts.md` | Pixar-quality route: character sheet + shot prompts for AI video tools |
+
+## Rebuild
+```bash
+./make_video.sh          # voices -> frames -> both mp4s (about 2 minutes)
+./make_video.sh ar       # one language only
+```
+Needs Python 3 with Pillow (with libraqm), numpy, scipy, plus ffmpeg.
+
+## Add real voices
+Record the lines in `voice_script.md` into `vo/en/` and `vo/ar/` (e.g. `vo/ar/20_husband_proverb.m4a`),
+then run `./make_video.sh`. Mouths lip-sync to your recordings automatically; missing lines keep
+the cartoon placeholder voice.
+
+## Use AI-generated (Pixar-like) shots instead
+Put clips in `ai_clips/s1.mp4 … s5.mp4` and run `python3 assemble_ai.py en` / `ar`
+(`--clip-audio` keeps the AI tool's own dialogue). See `ai_video_prompts.md`.
+
+## Code
+`dialogue.py` (lines & timing) · `build_audio.py` (voices, lip-sync data, music, sfx) ·
+`gfx.py` (characters) · `bg.py` (sets) · `scenes.py` (animation & captions) · `render_all.py`

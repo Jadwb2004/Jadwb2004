@@ -3,6 +3,7 @@ from gfx import *
 from bg import Street, build_interior, HORIZON
 
 FPS = 24
+SI = 1.12  # interior character scale
 _state = {}
 
 
@@ -51,7 +52,7 @@ def scene_interior(t):
     bgi, _ = get_bg()
     cv = Cv(bgi.copy())
     GY = 1170
-    wife = dict(x=215, y=GY, f=1.0)
+    wife = dict(x=200, y=GY, f=1.0)
     ex_w = E(m=0.0, curve=0.9, blush=0.5)
     ex_s = E(m=0.0, curve=0.5)
     shake = (0, 0)
@@ -74,8 +75,7 @@ def scene_interior(t):
     # walk in
     if t < 4.0:
         u = clamp((t - 2.0) / 2.0)
-        hus_x = lerp(900, 590, smooth(u) if u < 1 else 1)
-        hus_x = 900 - (900 - 590) * u
+        hus_x = 900 - (900 - 615) * u
         if 0 < u < 1:
             hus_gait = (t * 11, 34, 26)
             hus_bob = abs(math.sin(t * 11)) * 8
@@ -84,7 +84,7 @@ def scene_interior(t):
             show_hus = False
         hus_ex = dict(m=0.0, curve=0.8)
     else:
-        hus_x = 590
+        hus_x = 615
     hx_ = hus_x
     # shock timeline
     tt = t - 4.0
@@ -102,7 +102,7 @@ def scene_interior(t):
             hus_ex = dict(eye=1.0 + tt * 1.6, pupil=0.55, m=0.4 + tt, mw=34, blush=0.0, brow=-8, browy=-8 * tt * 2)
         else:
             u = clamp((tt - 0.5) / 2.0)
-            hus_ex = dict(eye=1.45, pupil=0.7, m=0.55 + 0.4 * abs(math.sin(t * 9)), mw=62, brow=18 * u - 6 * (1 - u),
+            hus_ex = dict(eye=1.45, pupil=0.7, m=0.45, mw=62, brow=18 * u - 6 * (1 - u),
                           redden=u * 0.85, teeth=True, blush=0.0, sweat=0)
             hus_arms = (150 + 8 * math.sin(t * 12), -150 - 8 * math.sin(t * 12 + 1))
         if 4.0 <= t < 5.0:
@@ -116,13 +116,13 @@ def scene_interior(t):
     else:
         # chatting
         talk = abs(math.sin(t * 7))
-        ex_w_use = dict(m=0.35 * talk if int(t * 1.3) % 2 == 0 else 0.0, mw=34, curve=0.9, blush=0.5)
-        ex_s_use = dict(m=0.35 * abs(math.sin(t * 6 + 1)) if int(t * 1.3) % 2 == 1 else 0.0, mw=30, curve=0.6)
+        ex_w_use = dict(m=0.0, mw=34, curve=0.9, blush=0.5)
+        ex_s_use = dict(m=0.0, mw=30, curve=0.6)
         w_arms = (58 + 3 * math.sin(t * 3), 66)
         s_arms = (-20, 25 + 22 * math.sin(t * 6) * (1 if int(t * 1.3) % 2 == 1 else 0))
 
     # ===== scene 2 overrides
-    st_x = 450.0
+    st_x = 430.0
     st_gait = None
     st_jit = 0.0
     wife_bowl = True
@@ -142,13 +142,13 @@ def scene_interior(t):
         hat_s = (0, -14 * abs(math.sin(t * 9)) * (1 if t < 12.4 else 0))
         # husband approaches
         if t < 13.2:
-            hus_x_ = 590 - 60 * smooth(t2 / 3.0)
+            hus_x_ = 615 - 35 * smooth(t2 / 3.0)
             hx_ = hus_x_
             hus_gait = (t * 7, 18, 12)
             hus_bob = abs(math.sin(t * 7)) * 6
             hus_arms = (130 + 10 * math.sin(t * 9), -130 - 10 * math.sin(t * 9))
         else:
-            hx_ = 560 - 0 * t
+            hx_ = 580
         # grab at 12.0
         if 12.0 <= t < 12.5:
             u = (t - 12.0) / 0.5
@@ -160,7 +160,7 @@ def scene_interior(t):
             fist_lent = True
             # run left
             u = t - 12.5
-            st_x = 450 - (u ** 1.6) * 260 if u < 1.8 else 450 - (1.8 ** 1.6) * 260 - (u - 1.8) * 520
+            st_x = 430 - (u ** 1.6) * 260 if u < 1.8 else 430 - (1.8 ** 1.6) * 260 - (u - 1.8) * 520
             st_gait = (t * 22, 46, 38)
             s_f = -1.0
             st_jit = 0
@@ -168,14 +168,14 @@ def scene_interior(t):
             ex_s_use = dict(eye=1.3, pupil=0.6, m=0.7, mw=44, brow=-14, sweat=4, curve=-0.4, blush=0.0)
         # husband's reaction at 12.6: freeze with "!" and then chase at 14.2
         if t >= 13.2 and t < 14.2:
-            hx_ = 560
+            hx_ = 580
             hus_gait = None
             hus_arms = (160, -160)
             hus_ex = dict(eye=1.5, pupil=0.6, m=0.8, mw=60, brow=20, redden=1.0, teeth=True, blush=0.0)
             hus_f = -1.0
         if t >= 14.2:
             u = t - 14.2
-            hx_ = 560 - (u ** 1.5) * 330 if u < 1.4 else 560 - (1.4 ** 1.5) * 330 - (u - 1.4) * 560
+            hx_ = 580 - (u ** 1.5) * 330 if u < 1.4 else 580 - (1.4 ** 1.5) * 330 - (u - 1.4) * 580
             hus_gait = (t * 20, 44, 36)
             hus_bob = abs(math.sin(t * 20)) * 12
             hus_arms = (-60 * math.sin(t * 20), 60 * math.sin(t * 20))
@@ -205,8 +205,8 @@ def scene_interior(t):
         a = clamp((t - 12.2) / 0.6)
         for i, (lx, ly) in enumerate(FLOOR_LENT):
             lentil(cv, lx, lerp(ly - 300, ly, a ** 2) if a < 1 else ly, 1.1, i)
-    wif = person(cv, WIFE, wife["x"], wife["y"], 1.0, w_f, arms=w_arms, ex=ex_w_use,
-                 bob=abs(math.sin(t * 3)) * 3, T=t)
+    wif = person(cv, WIFE, wife["x"], wife["y"], SI, w_f, arms=w_arms, ex=ex_w_use,
+                 bob=abs(math.sin(t * 3)) * 3, T=t, who="wife")
     bx, by = wif["hands"][1]
     if True:
         hb = (wif["hands"][0][0] + wif["hands"][1][0]) / 2
@@ -217,9 +217,9 @@ def scene_interior(t):
     skip_s = (t >= 12.5 and st_x < -190)
     if not skip_s:
         s_hat = hat_s
-        sres = person(cv, STR, sp_x, GY - 10, 1.0, s_f, gait=st_gait, arms=s_arms, ex=ex_s_use,
+        sres = person(cv, STR, sp_x, GY - 10, SI, s_f, gait=st_gait, arms=s_arms, ex=ex_s_use,
                       bob=abs(math.sin(t * 22)) * 10 if st_gait else 0, hat=s_hat, T=t,
-                      lean=-20 if st_gait else 0, fist=(False, fist_lent))
+                      lean=-20 if st_gait else 0, fist=(False, fist_lent), who="stranger")
         if fist_lent:
             fx, fy = sres["hands"][1]
             for i in range(4):
@@ -231,8 +231,8 @@ def scene_interior(t):
                 lentil(cv, 330 + math.cos(a) * 130 * u, 940 + math.sin(a) * 40 * u - 240 * u * (1 - u) * 2 + 300 * u * u, 1.0, i)
     # husband
     if show_hus and hx_ < 880 and not (t >= 14.2 and hx_ < -200):
-        hres = person(cv, HUS, hx_, GY, 1.0, hus_f if (t >= 4 or t < 2) else -1, gait=hus_gait, arms=hus_arms,
-                      ex=hus_ex, bob=hus_bob, sq=hus_sq, lean=hus_lean, T=t, hat=hus_hat)
+        hres = person(cv, HUS, hx_, GY, SI, hus_f if (t >= 4 or t < 2) else -1, gait=hus_gait, arms=hus_arms,
+                      ex=hus_ex, bob=hus_bob, sq=hus_sq, lean=hus_lean, T=t, hat=hus_hat, who="husband")
         # grocery bag
         if t < 4.6 and t >= 2.0 or (t >= 4.6 and t < 13.0):
             hb2 = hres["hands"][0]
@@ -322,7 +322,7 @@ def scene_chase(t):
         fy = min(fy, GY + 35)
         lentil(cv, fx, fy, 1.1, i)
     sres = person(cv, STR, sx, GY, 1.0, s_f, gait=g, arms=(-70, 85 + 25 * math.sin(ph)), ex=ex_s,
-                  bob=abs(math.sin(ph)) * 12, lean=-24, T=t, fist=(False, True))
+                  bob=abs(math.sin(ph)) * 12, lean=-24, T=t, fist=(False, True), who="stranger")
     fx, fy = sres["hands"][1]
     for i in range(4):
         lentil(cv, fx + (i - 1.5) * 7, fy - 20 + (i % 2) * 5, 1.0, i)
@@ -336,7 +336,7 @@ def scene_chase(t):
         hy_ = GY - jump
     hres = person(cv, HUS, hxx, hy_, 1.0, -1.0, gait=(ph + 1, 44, 36) if jump <= 0 else (1.3, 30, 60),
                   arms=(120, -60 * math.sin(ph)) if jump <= 0 else (170, -170), ex=ex_h,
-                  bob=abs(math.sin(ph)) * 12, lean=-28, T=t, hat=hat_off, fist=(True, True))
+                  bob=abs(math.sin(ph)) * 12, lean=-28, T=t, hat=hat_off, fist=(True, True), who="husband")
     if jump > 0:
         shadow(cv, hxx, GY, 120 - jump * 0.3)
     # speed lines
@@ -391,12 +391,12 @@ def scene_crowd(t):
             talk_m = 0.5 + 0.5 * math.sin(t * (9 + 2 * i))
         face = 0.7 if wild else 0.9
         arms = crowd_pose(t, i, True, wild)
-        exs = dict(m=max(0, talk_m) * 0.9 if wild else 0.0, mw=42, eye=1.2, brow=10 if wild else -4, curve=-0.2,
+        exs = dict(m=0.25 if wild else 0.0, mw=42, eye=1.2, brow=10 if wild else -4, curve=-0.2,
                    blush=0.2, teeth=False)
         if in5:
             # curious / aha
             aha = clamp((t5 - 3.5 - i * 1.2) / 0.4)
-            exs = dict(m=0.45 if aha > 0 and aha < 1.0 else (0.3 * (1 - abs(math.sin(t * 2 + i))) if t5 > 6 else 0.0),
+            exs = dict(m=0.45 if aha > 0 and aha < 1.0 else 0.0,
                        mw=26, eye=1.2 + 0.2 * aha, brow=-6, curve=0.5 if aha > 0.5 else -0.1, blush=0.3)
             arms = (-14, 14)
             if i == 2 and t5 < 3.5:
@@ -406,7 +406,7 @@ def scene_crowd(t):
             if t5 > 3.5 + i * 1.2 and t5 > 6.5:
                 arms = (-150 - 20 * math.sin(t * 7 + i), 150 + 20 * math.sin(t * 7 + i * 2))
         sh = abs(math.sin(t * 6 + i)) * 6 if (wild or (in5 and t5 > 6.5)) else 0
-        sres = person(cv, sp, cx, cy, sc, 1.0 if i < 2 else 0.9, arms=arms, ex=exs, bob=sh, T=t)
+        sres = person(cv, sp, cx, cy, sc, 1.0 if i < 2 else 0.9, arms=arms, ex=exs, bob=sh, T=t, who=("old", "aunt", "baker")[i])
         if not in5:
             ts = [1.5, 2.3, 3.1][i]
             if t4 >= ts and t4 < 10.5:
@@ -465,7 +465,7 @@ def scene_crowd(t):
     if in5:
         u = smooth(t5 / 1.0)
         hxx = lerp(610, 580, u)
-        ex_h = dict(eye=1.05, m=0.55 * abs(math.sin(t * 8.5)) if t5 > 1.2 and t5 < 9.0 else 0.0, mw=44, brow=-5,
+        ex_h = dict(eye=1.05, m=0.0, mw=44, brow=-5,
                     curve=0.5, blush=0.3, look=(-0.3, 0.1))
         arms = (-40, 168)
         finger = 1
@@ -479,7 +479,7 @@ def scene_crowd(t):
             ang = t * 0.8 + i * math.tau / 8
             sparkle(cv, hxx + math.cos(ang) * 190, 930 + math.sin(ang) * 130, 14 + 6 * math.sin(t * 5 + i))
     hres = person(cv, HUS, hxx, GY + 10, sc_h, hf, gait=gait, arms=arms, ex=ex_h, bob=bob, sq=sq, lean=lean, T=t,
-                  finger=finger)
+                  finger=finger, who="husband")
     if 1.4 <= t4 < 7 and not in5:
         pass
     if 8.0 < t4 < 9.5 and not in5:
@@ -521,23 +521,53 @@ def scene_final(t):
     GY = 1245
     b = lambda i, p=0.0: abs(math.sin(t * 5 + i + p)) * 22
     ex_happy = dict(m=0.7, mw=50, curve=0.9, blush=0.5, teeth=True, eye=1.1)
-    person(cv, WIFE, 120, GY - b(1), 0.88, 0.4, arms=(-150 + 12 * math.sin(t * 8), 70), ex=ex_happy, T=t)
+    person(cv, WIFE, 120, GY - b(1), 0.88, 0.4, arms=(-150 + 12 * math.sin(t * 8), 70), ex=ex_happy, T=t, who="wife")
     # stranger happy w/ lentils
     ss = person(cv, STR, 610, GY - b(2), 0.82, -0.4, arms=(-70, 160 + 12 * math.sin(t * 8)), ex=ex_happy, T=t,
-                fist=(False, False))
+                fist=(False, False), who="stranger")
     fx, fy = ss["hands"][1]
     for i in range(5):
         lentil(cv, fx + (i - 2) * 7, fy - 18 + (i % 2) * 5, 1.0, i)
     person(cv, HUS, 360, GY - b(0, 0.5), 0.98, 0.0, arms=(-150 + 12 * math.sin(t * 8), 150 - 12 * math.sin(t * 8)),
-           ex=ex_happy, T=t)
+           ex=ex_happy, T=t, who="husband")
     return cv.img
 
 
 # =========================================================== frame dispatch
+def camzoom(img, z, cx, cy):
+    if z <= 1.001:
+        return img
+    cw, ch = W / z, H / z
+    x0 = clamp(cx - cw / 2, 0, W - cw)
+    y0 = clamp(cy - ch / 2, 0, H - ch)
+    return img.crop((int(x0 * S), int(y0 * S), int((x0 + cw) * S), int((y0 + ch) * S))).resize((W * S, H * S), Image.BICUBIC)
+
+
+def iris_wipe(img, t):
+    for B in (20.0, 32.0, 54.0):
+        d = t - B
+        if -0.3 <= d < 0.3:
+            r = abs(d) / 0.3
+            r = r * r * 1500
+            mask = Image.new("L", img.size, 0)
+            ImageDraw.Draw(mask).ellipse([(360 - r) * S, (700 - r) * S, (360 + r) * S, (700 + r) * S], fill=255)
+            img = Image.composite(img, Image.new("RGB", img.size, (20, 10, 30)), mask)
+    return img
+
+
 def render_base(i):
     t = i / FPS
+    return iris_wipe(_render_base(t), t)
+
+
+def _render_base(t):
     if t < 20:
-        return scene_interior(t)
+        img = scene_interior(t)
+        # snap zoom on the husband's shock, then ease back out
+        if 4.3 <= t < 7.0:
+            z = 1 + 0.2 * (smooth((t - 4.3) / 0.15) - smooth((t - 6.0) / 1.0))
+            img = camzoom(img, z, 590, 760)
+        return img
     if t < 32:
         return scene_chase(t)
     if t < 54:
@@ -674,8 +704,25 @@ def compose(i, lang):
 _cur_base = None
 
 
-def frames(i):
-    """returns (en, ar) final 720x1280 RGB frames"""
+import os
+_HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def frame(i, lang):
+    """final 720x1280 RGB frame for one language (lip-sync follows that language's voices)"""
     global _cur_base
+    p = os.path.join(_HERE, f"lip_{lang}.npz")
+    if _state.get("lip") != lang:
+        cache = _state.setdefault("lipdata", {})
+        if lang not in cache:
+            set_lip(p if os.path.exists(p) else None)
+            cache[lang] = dict(LIP)
+        LIP.clear()
+        LIP.update(cache[lang])
+        _state["lip"] = lang
     _cur_base = render_base(i)
-    return compose(i, "en"), compose(i, "ar")
+    return compose(i, lang)
+
+
+def frames(i):
+    return frame(i, "en"), frame(i, "ar")

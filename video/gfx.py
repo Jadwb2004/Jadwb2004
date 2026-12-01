@@ -215,9 +215,22 @@ def drop(cv, x, y, s, col=(120, 200, 255)):
 
 
 def person(cv, sp, x, y, sc=1.0, f=1.0, gait=None, arms=(0, 0), ex=None, bob=0.0, sq=1.0, lean=0.0,
-           hat=(0, 0), T=0.0, finger=None, shadow_on=True, fist=(False, False)):
+           hat=(0, 0), T=0.0, finger=None, shadow_on=True, fist=(False, False), who=None, idle=True):
     ex = E(**(ex or {}))
     k = sc
+    # ---- lip-sync from the voice track
+    talk_bob = 0.0
+    env, shp, active = lip_at(who, T)
+    if active:
+        ex["m"] = (0.04 + 0.86 * env) if shp > -0.5 else 0.05 + 0.15 * env
+        ex["round"] = max(0.0, shp)
+        ex["tongue"] = True
+        talk_bob = env * 3.5 * sc
+    # ---- idle life: breathing + gentle sway when standing still
+    if idle and gait is None:
+        ph_ = T * 2.4 + len(sp["kind"]) * 1.7
+        sq = sq * (1 + 0.018 * math.sin(ph_))
+        arms = (arms[0] - 3 * math.sin(ph_ + 0.5), arms[1] + 3 * math.sin(ph_ + 0.5))
     tr_x, tr_y = sp["torso"]
     hr_x, hr_y = sp["head"]
     leg, lw = sp["leg"], sp["legw"]
@@ -280,8 +293,8 @@ def person(cv, sp, x, y, sc=1.0, f=1.0, gait=None, arms=(0, 0), ex=None, bob=0.0
             cv.ball(hx_, hy_, (20 if not fist[i] else 23) * k, 19 * k, skin)
     # head
     hx = x + lean * k
-    hy = top - hr_y * k * 0.38
-    hx += hat[0] * 0
+    hy = top - hr_y * k * 0.38 - talk_bob
+    cv.soft(hx, top + 6 * k, hr_x * 0.85 * k, shade(sp["body"], 0.45), 0.4)
     # back-of-head hair / scarf
     hair = sp["hair"]
     if sp["hat"] in ("bun", "scarf"):
@@ -301,61 +314,84 @@ def person(cv, sp, x, y, sc=1.0, f=1.0, gait=None, arms=(0, 0), ex=None, bob=0.0
     if sp["hat"] in ("bun", "scarf"):
         fc = hair if sp["hat"] == "bun" else (255, 160, 40)
         cv.ball(hx + ff * 4 * k, hy - hr_y * 0.72 * k, hr_x * 0.98 * k, hr_y * 0.36 * k, fc)
-    # eyes
+    # jaw / chin: drops open with the mouth so speech reads clearly
+    jx = hx + f * hr_x * 0.3 * k
+    jm = ex["m"]
+    cv.ball(jx, hy + hr_y * 0.78 * k + jm * 10 * k, hr_x * 0.56 * k, hr_y * (0.36 + 0.12 * jm) * k, skin)
+    # eyes (with irises, eyelids, auto-blink)
+    blink = ex["blink"]
+    seed = sum(ord(c) for c in kind) * 0.37
+    bp = (T + seed) % 3.9
+    if bp < 0.14 and ex["eye"] < 1.3:
+        blink = max(blink, math.sin(bp / 0.14 * math.pi))
     ecx = hx + ff * hr_x * 0.30 * k + (f - ff) * hr_x * 0.3 * k
-    edx = hr_x * 0.38 * k * (1 - 0.15 * abs(f))
-    ecy = hy + hr_y * 0.02 * k
-    erx = 17.5 * k * ex["eye"]
-    ery = 22 * k * ex["eye"] * (1 - 0.92 * ex["blink"])
+    edx = hr_x * 0.39 * k * (1 - 0.15 * abs(f))
+    ecy = hy + hr_y * 0.02 * k - talk_bob
+    erx = 19 * k * ex["eye"]
+    ery = 23.5 * k * ex["eye"]
+    lid = ex.get("lid", 0.16 if ex["eye"] <= 1.1 else 0.0)
+    tilt = 0.0
+    if ex["brow"] > 8:
+        lid, tilt = max(lid, 0.22), 0.32
+    elif ex["brow"] < -8:
+        lid, tilt = 0.0, -0.12
+    lid = lid + (1 - lid) * blink
     for sgn in (-1, 1):
         exx = ecx + sgn * edx
-        if ex["blink"] > 0.6:
-            cv.line((exx - erx * 0.8, ecy), (exx + erx * 0.8, ecy), 4 * k, (60, 35, 30))
-        else:
-            cv.ball(exx, ecy, erx, ery, (255, 255, 255), 0.88, 0.12)
-            lx, ly = ex["look"]
-            pr = 9.5 * k * ex["pupil"]
-            px = exx + lx * (erx - pr) * 0.9
-            py = ecy + ly * (ery - pr) * 0.9
-            cv.ball(px, py, pr, pr * 1.08, (30, 22, 24), 0.8, 0.2)
-            cv.ell(px - pr * 0.35, py - pr * 0.4, pr * 0.32, pr * 0.32, (255, 255, 255))
-        # brows
-        by = ecy - 22 * k * ex["eye"] - 12 * k + ex["browy"] * k
-        inner = (exx - sgn * erx * 0.9, by + ex["brow"] * 0.55 * k)
-        outer = (exx + sgn * erx * 1.0, by - ex["brow"] * 0.55 * k)
-        cv.limb(inner, outer, 9 * k, hair if kind != "wife" else shade(hair, 1.0))
+        cv.ball(exx, ecy + 1.5 * k, erx + 3.5 * k, ery + 3.5 * k, shade(skin, 0.82), 0.7, 0.3)
+        draw_eye(cv, exx, ecy, erx, ery, ex["look"], 9.0 * k * ex["pupil"], sp.get("iris", (110, 70, 40)),
+                 lid, tilt, sgn, skin, k)
+        # brows (curved)
+        by = ecy - ery - 13 * k + ex["browy"] * k
+        inner = (exx - sgn * erx * 0.95, by + ex["brow"] * 0.55 * k)
+        outer = (exx + sgn * erx * 1.05, by - ex["brow"] * 0.55 * k + 3 * k)
+        mid = ((inner[0] + outer[0]) / 2, (inner[1] + outer[1]) / 2 - 6 * k * (1 if ex["brow"] < 10 else 0.2))
+        bc = sp.get("brow", hair)
+        cv.limb(inner, mid, 10 * k, bc)
+        cv.limb(mid, outer, 9 * k, bc)
     # nose
-    nrx = 24 if sp.get("bignose") else 14
-    nry = 21 if sp.get("bignose") else 12
+    nrx = 19 if sp.get("bignose") else 14
+    nry = 16 if sp.get("bignose") else 12
     nx = hx + ff * hr_x * 0.50 * k + (f - ff) * hr_x * 0.5 * k
-    ny = hy + hr_y * 0.24 * k
+    ny = hy + hr_y * 0.24 * k - talk_bob * 0.5
+    cv.soft(nx + 3 * k, ny + nry * 0.9 * k, nrx * 0.9 * k, shade(skin, 0.6), 0.35)
     cv.ball(nx, ny, nrx * k, nry * k, shade(skin, 1.02))
-    # mustache
+    # mouth
     my = hy + hr_y * 0.50 * k
     mxc = hx + f * hr_x * 0.3 * k
-    if sp.get("mustache", kind in ("hus", "old")):
-        mc = hair
-        for sgn in (-1, 1):
-            cv.ball(mxc + sgn * 25 * k, my, 30 * k, 12 * k, mc)
-            cv.ball(mxc + sgn * 50 * k, my - 5 * k, 11 * k, 9 * k, mc)
-    # mouth
     mouth_y = my + 22 * k
     m = ex["m"]
-    mw = ex["mw"] * k
+    mw = ex["mw"] * k * (1 - 0.42 * max(0.0, ex.get("round", 0.0)))
+    lipc = shade(skin, 0.72)
     if m < 0.06:
         c = ex["curve"]
         pts = []
-        for i in range(11):
-            u = i / 10 * 2 - 1
-            pts.append(((mxc + u * mw / 2) * S, (mouth_y - 4 * k + c * 14 * k * (1 - u * u) * 1.0 + (-c * 0) ) * S))
-        cv.d.line(pts, fill=(120, 40, 50), width=int(5 * k * S), joint="curve")
+        for i in range(13):
+            u = i / 12 * 2 - 1
+            pts.append(((mxc + u * mw / 2) * S, (mouth_y - 4 * k + c * 14 * k * (1 - u * u)) * S))
+        cv.d.line(pts, fill=(120, 40, 50), width=int(5.5 * k * S), joint="curve")
+        if c > 0.4:
+            for sg in (-1, 1):
+                cv.ell(mxc + sg * mw * 0.52, mouth_y - 5 * k, 3 * k, 3 * k, lipc)
     else:
-        mh = (8 + 38 * m) * k
-        cv.ell(mxc, mouth_y + mh * 0.2, mw / 2, mh / 2, (110, 22, 36))
+        mh = (8 + 40 * m) * k * (1 + 0.25 * max(0.0, ex.get("round", 0.0)))
+        cy_ = mouth_y + mh * 0.2
+        cv.ell(mxc, cy_, mw / 2 + 3.5 * k, mh / 2 + 3.5 * k, lipc)
+        cv.ell(mxc, cy_, mw / 2, mh / 2, (100, 20, 34))
+        if m > 0.25 or ex["teeth"]:
+            th = min(mh * 0.28, 11 * k) if not ex["teeth"] else mh * 0.3
+            cv.d.chord([(mxc - mw / 2) * S, (cy_ - mh / 2) * S, (mxc + mw / 2) * S, (cy_ + mh / 2) * S], 200, 340,
+                       fill=(255, 255, 255)) if False else None
+            cv.rect(mxc - mw * 0.32, cy_ - mh / 2 + 1.5 * k, mxc + mw * 0.32, cy_ - mh / 2 + th, (255, 255, 255))
         if ex["tongue"]:
-            cv.ell(mxc, mouth_y + mh * 0.55, mw * 0.28, mh * 0.2, (255, 120, 140))
-        if ex["teeth"]:
-            cv.rect(mxc - mw * 0.36, mouth_y - mh * 0.28, mxc + mw * 0.36, mouth_y - mh * 0.02, (255, 255, 255))
+            cv.ell(mxc, cy_ + mh * 0.3, mw * 0.3, mh * 0.2, (255, 115, 135))
+    # mustache (drawn over the top lip)
+    if sp.get("mustache", kind in ("hus", "old")):
+        mc = hair
+        mo = -talk_bob
+        for sgn in (-1, 1):
+            cv.ball(mxc + sgn * 25 * k, my + mo, 30 * k, 12 * k, mc)
+            cv.ball(mxc + sgn * 50 * k, my - 5 * k + mo, 11 * k, 9 * k, mc)
     # sweat
     for i in range(int(ex["sweat"])):
         age = (T * 1.8 + i / max(1, ex["sweat"])) % 1
@@ -518,3 +554,76 @@ def hen(cv, x, y, T, f=-1, sc=1.0):
     cv.poly([(x + f * 46 * sc, y - 84 * sc), (x + f * 66 * sc, y - 78 * sc), (x + f * 46 * sc, y - 72 * sc)],
             (255, 170, 30))
     cv.ell(x + f * 34 * sc, y - 88 * sc, 4 * sc, 4 * sc, (20, 20, 20))
+
+
+# ---------------------------------------------------------------- eyes & lip-sync helpers
+def draw_eye(cv, cx, cy, erx, ery, look, pr, iris, lid, tilt, sgn, skin, k):
+    """Eye rendered on its own layer and clipped to the eye shape (so lids/iris never spill)."""
+    rxp = max(2, int(round(erx * S / 2) * 2))
+    ryp = max(2, int(round(ery * S / 2) * 2))
+    white = ball_sprite(rxp, ryp, (255, 255, 255), 0.86, 0.14)
+    w, h = white.size
+    layer = white.copy()
+    sub = Cv.__new__(Cv)
+    sub.img = layer
+    sub.d = ImageDraw.Draw(layer)
+    ox, oy = cx - w / 2 / S, cy - h / 2 / S  # logical origin of the layer
+
+    def L(x, y):
+        return x - ox, y - oy
+
+    lx, ly = look
+    px = cx + lx * (erx - pr * 1.5) * 0.85
+    py = cy + ly * (ery - pr * 1.5) * 0.85 + ery * 0.08
+    ipx, ipy = L(px, py)
+    ir = pr * 1.6
+    isp = ball_sprite(max(2, int(round(ir * S / 2) * 2)), max(2, int(round(ir * 1.05 * S / 2) * 2)), iris, 0.75, 0.35)
+    layer.paste(isp, (int(ipx * S - isp.width / 2), int(ipy * S - isp.height / 2)), isp)
+    sub.ell(ipx, ipy, pr, pr * 1.05, (22, 16, 20))
+    sub.ell(ipx - pr * 0.45, ipy - pr * 0.55, pr * 0.42, pr * 0.42, (255, 255, 255))
+    sub.ell(ipx + pr * 0.55, ipy + pr * 0.5, pr * 0.18, pr * 0.18, (255, 255, 255))
+    if lid > 0.01:
+        lidc = shade(skin, 0.94)
+        top = -2
+        base = lid * (2 * ery) + (cy - ery)  # logical y of lid edge at centre
+        inner = base + tilt * ery * 2 * 0.5
+        outer = base - tilt * ery * 2 * 0.5
+        # inner side is toward the face centre
+        yl, yr = (outer, inner) if sgn < 0 else (inner, outer)
+        x0, x1 = cx - erx - 2, cx + erx + 2
+        pts = [L(x0, cy - ery - 4), L(x1, cy - ery - 4), L(x1, yr), L(x0, yl)]
+        sub.poly(pts, lidc)
+        sub.line(L(x0, yl), L(x1, yr), 3.2 * k, (60, 30, 30))
+    else:
+        # lash line on the top edge
+        sub.d.arc([2, 2, w - 3, h - 3], 200, 340, fill=(60, 30, 30), width=max(2, int(3 * k * S)))
+    cv.img.paste(layer.convert("RGB"), (int(round(ox * S)), int(round(oy * S))), white.getchannel("A"))
+
+
+LIP = {}
+
+
+def set_lip(path):
+    LIP.clear()
+    if path:
+        d = np.load(path)
+        for kk in d.files:
+            LIP[kk] = d[kk]
+
+
+def lip_at(who, T):
+    if not who or who not in LIP:
+        return 0.0, 0.0, False
+    i = int(T * 100)
+    a = LIP[who]
+    if i < 0 or i >= len(a):
+        return 0.0, 0.0, False
+    return float(a[i]), float(LIP[who + "_shape"][i]), bool(LIP[who + "_active"][i])
+
+
+HUS["iris"] = (120, 72, 36)
+WIFE["iris"] = (50, 150, 100)
+STR["iris"] = (60, 130, 230)
+OLD["iris"] = (90, 110, 130)
+BAKER["iris"] = (110, 70, 40)
+AUNT["iris"] = (150, 90, 40)
