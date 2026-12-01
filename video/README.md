@@ -14,7 +14,12 @@ STYLE=clay ./make_video.sh   # the earlier shaded 'clay' look instead of paper c
 ```
 Needs Python 3 with Pillow (with libraqm), numpy, scipy, plus ffmpeg.
 
-## Add real voices
+## Spoken voices
+English: `python3 make_tts.py` (Kokoro neural TTS; model files from the kokoro-onnx GitHub release into `_models/`).
+Arabic: `python3 make_tts_ar.py` (espeak-ng, fully vowelled Lebanese lines in `ar_spoken.py`), or the
+higher-quality `make_tts_ar_neural.py` (setup steps in that file). Output goes to `vo_tts/<lang>/`.
+
+## Add your own recordings
 Record the lines in `voice_script.md` into `vo/en/` and `vo/ar/` (e.g. `vo/ar/20_husband_proverb.m4a`),
 then run `./make_video.sh`. Mouths lip-sync to your recordings automatically; missing lines keep
 the cartoon placeholder voice.
