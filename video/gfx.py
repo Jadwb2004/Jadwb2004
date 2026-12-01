@@ -611,7 +611,12 @@ def set_lip(path):
             LIP[kk] = d[kk]
 
 
+LIPCLOCK = {"t": None}  # final-video clock (the choreography may run on a remapped clock)
+
+
 def lip_at(who, T):
+    if LIPCLOCK["t"] is not None:
+        T = LIPCLOCK["t"]
     if not who or who not in LIP:
         return 0.0, 0.0, False
     i = int(T * 100)

@@ -1,9 +1,9 @@
-"""Assemble AI-generated shots into the finished 60 s vertical video.
+"""Assemble AI-generated shots into the finished 30 s vertical video.
 
     python3 assemble_ai.py en [--clip-audio] [--clips DIR]
     python3 assemble_ai.py ar
 
-Expects ai_clips/s1..s5 (any video format/aspect; s1a, s1b... are joined in order).
+Expects ai_clips/s1..s5 (lengths: timeline.SEGMENTS) (any video format/aspect; s1a, s1b... are joined in order).
 Adds: 9:16 crop, timing fit, caption boxes, our animated proverb card (scene 6), audio.
 """
 import argparse, glob, os, subprocess, sys, tempfile, wave
@@ -14,7 +14,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 FPS = 24
 W, H = 720, 1280
-SCENE_LEN = [10, 10, 12, 12, 10]  # s1..s5 ; s6 (6 s) is rendered
+from timeline import SEGMENTS, DUR
+SCENE_LEN = [b - a for a, b, _, _ in SEGMENTS[:5]]  # s1..s5 ; s6 (the card) is rendered
+CARD_START = SEGMENTS[5][0]
 
 
 def run(cmd):
@@ -100,10 +102,10 @@ def main():
     # scene 6: our animated proverb card (already has its caption)
     fdir = os.path.join(tmp, "s6")
     os.makedirs(fdir)
-    for i in range(54 * FPS, 60 * FPS):
+    for i in range(int(CARD_START * FPS), int(DUR * FPS)):
         scenes.frame(i, a.lang).save(os.path.join(fdir, f"{i:05d}.png"), compress_level=1)
     s6 = os.path.join(tmp, "s6.mp4")
-    run(["ffmpeg", "-y", "-v", "error", "-framerate", str(FPS), "-start_number", str(54 * FPS), "-i",
+    run(["ffmpeg", "-y", "-v", "error", "-framerate", str(FPS), "-start_number", str(int(CARD_START * FPS)), "-i",
          os.path.join(fdir, "%05d.png"), "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-shortest",
          "-c:v", "libx264", "-crf", "16", "-preset", "fast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "44100",
          "-ac", "1", s6])
@@ -131,7 +133,7 @@ def main():
             break
         t = i / FPS
         img = Image.frombuffer("RGB", (W, H), buf, "raw", "RGB", 0, 1).copy()
-        if t < 54:
+        if t < CARD_START:
             for (s, e, en, ar) in CAPS:
                 if s <= t < e:
                     text = ar if a.lang == "ar" else en

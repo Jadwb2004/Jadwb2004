@@ -3,10 +3,14 @@ from gfx import *
 from bg import Street, build_interior, HORIZON
 
 # STYLE=paper (default): paper cut-out, stop-motion on twos.  STYLE=clay: the earlier shaded look.
-STYLE = os.environ.get("STYLE", "paper")
-if STYLE == "paper":
+# STYLE=flat (default): clean modern cartoon, outlined flat shapes, smooth motion.
+STYLE = os.environ.get("STYLE", "flat")
+if STYLE in ("paper", "flat"):
+    import paper as _paper
+    _paper.MODE["flat"] = STYLE == "flat"
     from paper import *
     from paper_bg import Street, build_interior, HORIZON
+from timeline import new_to_old, LOCATION_CUTS, DUR
 
 FPS = 24
 SI = 1.12  # interior character scale
@@ -21,16 +25,16 @@ def get_bg():
 
 
 # ---- captions (en, ar, start, end)
-CAPS = [
-    (0, 5, "A husband comes home…", "رجع الزوج ع البيت…"),
-    (5, 10, "…and finds a strange man with his wife?!", "…ولقى رجّال غريب مع مرتو؟!"),
-    (10, 15, "The stranger gets scared!", "الغريب خاف كتير!"),
-    (15, 20, "He grabs a handful of lentils and runs!", "خطف كف عدس وهرب!"),
-    (20, 32, "The husband chases him down the street!", "الزوج ركض وراه بالشارع!"),
-    (32, 44, "“Why are you chasing him — for a handful of lentils?!”", "«ليش عم تركض وراه… عشان كف عدس؟!»"),
-    (44, 54, "“He who knows, knows — and he who doesn't know says it's just a handful of lentils.”",
+CAPS = [  # (start, end) on the final 30 s clock
+    (0, 2.6, "A husband comes home…", "رجع الزوج ع البيت…"),
+    (2.6, 6, "…and finds a strange man with his wife?!", "…ولقى رجّال غريب مع مرتو؟!"),
+    (6, 8.4, "The stranger gets scared!", "الغريب خاف كتير!"),
+    (8.4, 11, "He grabs a handful of lentils and runs!", "خطف كف عدس وهرب!"),
+    (11, 16, "The husband chases him down the street!", "الزوج ركض وراه بالشارع!"),
+    (16, 21, "“Why are you chasing him — for a handful of lentils?!”", "«ليش عم تركض وراه… عشان كف عدس؟!»"),
+    (21, 26, "“He who knows, knows — and he who doesn't know says it's just a handful of lentils.”",
      "«اللي بيدري بيدري، واللي ما بيدري كف عدس.»"),
-    (54, 60, "A Lebanese Proverb", "مثل لبناني"),
+    (26, 30, "A Lebanese Proverb", "مثل لبناني"),
 ]
 
 FINAL = {
@@ -552,7 +556,7 @@ def camzoom(img, z, cx, cy):
 
 
 def iris_wipe(img, t):
-    for B in (20.0, 32.0, 54.0):
+    for B in LOCATION_CUTS:
         d = t - B
         if -0.3 <= d < 0.3:
             r = abs(d) / 0.3
@@ -564,31 +568,41 @@ def iris_wipe(img, t):
 
 
 def render_base(i):
+    """i = frame on the final 30 s clock; the choreography runs on the old clock."""
     t = i / FPS
     if STYLE != "paper":
-        return iris_wipe(_render_base(t), t)
+        LIPCLOCK["t"] = t
+        if STYLE == "flat":
+            begin_frame(i)
+        return iris_wipe(_render_base(new_to_old(t)), t)
     # stop-motion: animation advances on twos (12 poses/s); captions & wipes stay at 24 fps
     i2 = i - i % 2
     key = (i2, _state.get("lip"))
     if _state.get("base_key") != key:
         begin_frame(i2)
-        _state["base"] = paper_grain(_render_base(i2 / FPS))
+        LIPCLOCK["t"] = i2 / FPS
+        _state["base"] = paper_grain(_render_base(new_to_old(i2 / FPS)))
         _state["base_key"] = key
     return iris_wipe(_state["base"], t)
 
 
 def _render_base(t):
+    close = STYLE == "flat"  # tighter framing so the characters fill the vertical screen
     if t < 20:
         img = scene_interior(t)
         # snap zoom on the husband's shock, then ease back out
-        if 4.3 <= t < 7.0:
-            z = 1 + 0.2 * (smooth((t - 4.3) / 0.15) - smooth((t - 6.0) / 1.0))
-            img = camzoom(img, z, 590, 760)
-        return img
+        snap = smooth((t - 4.3) / 0.15) - smooth((t - 6.0) / 1.0) if 4.3 <= t < 7.0 else 0.0
+        zb = 1.2 if close else 1.0
+        z = zb * (1 + 0.2 * snap)
+        cx, cy = (380, 900) if close else (590, 760)
+        cx, cy = lerp(cx, 590, snap), lerp(cy, 780, snap)
+        return camzoom(img, z, cx, cy)
     if t < 32:
-        return scene_chase(t)
+        img = scene_chase(t)
+        return camzoom(img, 1.14, 420, 960) if close else img
     if t < 54:
-        return scene_crowd(t)
+        img = scene_crowd(t)
+        return camzoom(img, 1.12, 380, 940) if close and t < 44 else img
     return scene_final(t)
 
 
@@ -713,7 +727,7 @@ def compose(i, lang):
     base = _cur_base
     img = base.copy()
     t = i / FPS
-    img = final_text(img, t, lang)
+    img = final_text(img, new_to_old(t), lang)
     img = apply_caption(img, t, lang)
     return img.reduce(S)
 

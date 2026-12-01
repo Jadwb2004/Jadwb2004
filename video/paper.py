@@ -12,6 +12,8 @@ from gfx import (W, H, S, Cv, E, clamp, lerp, lerpc, shade, light, smooth, ease_
 
 PAPER = (255, 251, 240)
 SHADOW = (45, 28, 45)
+OUTLINE = (52, 30, 62)
+MODE = {"flat": False}  # flat=True: modern flat cartoon (outlines, no paper edge/grain/boil)
 
 # ------------------------------------------------------------------ stop-motion "boil"
 _frame = {"step": 0, "n": 0}
@@ -33,7 +35,15 @@ def new_layer():
 
 
 def stamp(dst, layer, border=3.2, shadow=(5, 7), shadow_op=0.42, blur=4.0, jitter=True):
-    """Composite a paper piece: drop shadow, white cut edge, then the piece itself."""
+    """Composite a paper piece: drop shadow, white cut edge, then the piece itself.
+    In flat mode, character pieces get a thin dark outline and set pieces a soft shadow only."""
+    edge_col = PAPER
+    if MODE["flat"]:
+        if jitter:  # character / prop piece
+            edge_col, border, shadow, shadow_op, blur = OUTLINE, 1.7, (2, 3), 0.16, 3.0
+        else:  # set piece
+            border, shadow_op = 0, shadow_op * 0.5
+        jitter = False
     bb = layer.getbbox()
     if not bb:
         return
@@ -44,6 +54,8 @@ def stamp(dst, layer, border=3.2, shadow=(5, 7), shadow_op=0.42, blur=4.0, jitte
     a = piece.getchannel("A")
     if border > 0:
         edge = a.filter(ImageFilter.GaussianBlur(border * S * 0.55)).point(lambda v: 255 if v > 28 else v * 9)
+        if MODE["flat"]:  # crisper, anti-aliased outline
+            edge = a.filter(ImageFilter.MaxFilter(2 * int(border * S) + 1)).filter(ImageFilter.GaussianBlur(0.6 * S))
         edge = ImageChops.lighter(edge, a)
     else:
         edge = a
@@ -56,7 +68,7 @@ def stamp(dst, layer, border=3.2, shadow=(5, 7), shadow_op=0.42, blur=4.0, jitte
         sx, sy = x0 + int(shadow[0] * S) + jx, y0 + int(shadow[1] * S) + jy
         dst.paste(SHADOW + ((255,) if rgba else ()), (sx, sy, sx + w, sy + h), sh)
     if border > 0:
-        dst.paste(PAPER + ((255,) if rgba else ()), (x0 + jx, y0 + jy, x0 + jx + w, y0 + jy + h), edge)
+        dst.paste(edge_col + ((255,) if rgba else ()), (x0 + jx, y0 + jy, x0 + jx + w, y0 + jy + h), edge)
     dst.paste(piece if rgba else piece.convert("RGB"), (x0 + jx, y0 + jy), a)
 
 

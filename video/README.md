@@ -2,7 +2,7 @@
 
 | File | What it is |
 |---|---|
-| `lebanese_proverb_en.mp4`, `lebanese_proverb_ar.mp4` | Finished videos: paper cut-out style, 720x1280, 60 s, lip-synced voices |
+| `lebanese_proverb_en.mp4`, `lebanese_proverb_ar.mp4` | Finished videos: flat modern cartoon, 720x1280, 30 s, spoken & lip-synced dialogue |
 | `voice_script.md` | Every spoken line, timing, max length, both languages, file names for recording |
 | `ai_video_prompts.md` | Pixar-quality route: character sheet + shot prompts for AI video tools |
 
@@ -10,7 +10,7 @@
 ```bash
 ./make_video.sh          # voices -> frames -> both mp4s (about 2 minutes)
 ./make_video.sh ar       # one language only
-STYLE=clay ./make_video.sh   # the earlier shaded 'clay' look instead of paper cut-out
+STYLE=paper ./make_video.sh  # paper cut-out look instead (STYLE=clay: shaded 3D-ish look)
 ```
 Needs Python 3 with Pillow (with libraqm), numpy, scipy, plus ffmpeg.
 
@@ -30,4 +30,4 @@ Put clips in `ai_clips/s1.mp4 … s5.mp4` and run `python3 assemble_ai.py en` / 
 
 ## Code
 `dialogue.py` (lines & timing) · `build_audio.py` (voices, lip-sync data, music, sfx) ·
-`paper.py` / `paper_bg.py` (paper cut-out characters & sets, default) · `gfx.py` / `bg.py` (clay look) · `scenes.py` (animation & captions) · `render_all.py`
+`timeline.py` (30 s cut) · `paper.py` / `paper_bg.py` (flat + paper cut-out characters & sets) · `gfx.py` / `bg.py` (clay look) · `scenes.py` (animation & captions) · `render_all.py`

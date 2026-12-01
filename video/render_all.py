@@ -16,5 +16,6 @@ if __name__ == "__main__":
     for l in LANGS:
         os.makedirs(f"{OUT}/{l}", exist_ok=True)
     with Pool(os.cpu_count() or 4) as p:
-        p.map(job, range(60 * 24), chunksize=8)
+        from timeline import DUR, FPS
+        p.map(job, range(int(DUR * FPS)), chunksize=8)
     print("frames done:", LANGS)

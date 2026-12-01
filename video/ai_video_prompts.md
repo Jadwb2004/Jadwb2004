@@ -22,7 +22,7 @@ proverb card, and the voices and music.
    ```
    Output: `lebanese_proverb_ai_en.mp4` / `lebanese_proverb_ai_ar.mp4`.
 
-Scene lengths the assembler fits to: **s1 10 s, s2 10 s, s3 12 s, s4 12 s, s5 10 s**, then our 6 s
+Scene lengths the assembler fits to (30 s cut): **s1 6 s, s2 5 s, s3 5 s, s4 5 s, s5 5 s**, then our 4 s
 animated proverb card. Clips that are a little short are slowed slightly; anything left over is a
 held frame. Longer clips are trimmed.
 
@@ -50,7 +50,7 @@ with an orange headscarf and teal dress; a jolly baker in white chef's hat and a
 
 ## Shot prompts
 
-**s1 (10 s): coming home.** Cozy traditional Lebanese house interior, arched window, stone
+**s1 (6 s): coming home.** Cozy traditional Lebanese house interior, arched window, stone
 walls, colorful bunting, patterned rug. The wife cheerfully hands the tall stranger a bowl of
 lentils while they chat. The husband walks in through the doorway carrying a grocery bag with
 bread and vegetables, stops dead, his eyes bulge comically, he drops the bag, his face turns red and
@@ -58,27 +58,27 @@ steam puffs from his ears. Quick snap zoom on his shocked face. Medium-wide shot
 *Dialogue (Veo 3):* wife: "Here you go, fresh lentils!" / stranger: "Thank you, madame!" /
 husband: "WHAT?! Who is THIS?!"
 
-**s2 (10 s): the grab.** Same room. The stranger trembles, knees knocking, sweat drops flying,
+**s2 (5 s): the grab.** Same room. The stranger trembles, knees knocking, sweat drops flying,
 his bowler hat hopping on his head. In panic he grabs a handful of lentils from the wife's bowl
 (lentils spray everywhere) and sprints out the door in a cartoon dash with a dust puff. The furious
 husband shakes his fists, then runs after him. The wife is left alone, shrugs, and rolls her eyes.
 *Dialogue:* stranger: "I-I-I can explain… Bye!" / husband: "HEY! Come back here!" / wife: "Ya Allah… men!"
 
-**s3 (12 s): the chase.** Sunny old Lebanese village street, sandstone houses with red-tile
+**s3 (5 s): the chase.** Sunny old Lebanese village street, sandstone houses with red-tile
 roofs, arched windows with colored shutters, flowerpots on balconies, mountains behind. Tracking
 shot alongside them: the skinny stranger runs in front clutching lentils that trail behind him; the
 round husband chases him, red-faced, fist raised. A chicken runs across and the husband leaps over
 it; his tarboush flies off and lands back on his head. Comedic speed and dust clouds.
 *Dialogue:* husband: "STOP! Stop right there!" … "My hat!" … "I'll catch you!" / stranger screams.
 
-**s4 (12 s): "for a handful of lentils?!"** Same street, static camera. The stranger disappears
+**s4 (5 s): "for a handful of lentils?!"** Same street, static camera. The stranger disappears
 far in the distance. Three villagers on the sidewalk (old man, auntie, baker) wave their arms
 in disbelief at the husband, who skids to a stop, bends over panting with sweat, then straightens
 up and adjusts his tarboush.
 *Dialogue:* old man: "Why are you chasing him?!" / auntie: "For a handful of lentils?!" /
 baker: "It's just lentils, man!"
 
-**s5 (10 s): the proverb.** Slow push-in on the husband in the street, golden light behind him
+**s5 (5 s): the proverb.** Slow push-in on the husband in the street, golden light behind him
 like a wise village elder. He raises one finger and delivers his line calmly. The villagers listen
 puzzled, then one by one their faces light up with understanding and they nod.
 *Dialogue:* husband: "He who knows, knows… and he who doesn't know says it's just a handful of lentils."

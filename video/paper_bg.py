@@ -139,10 +139,16 @@ def build_interior():
 
 # ------------------------------------------------------------------ street
 def build_sky():
-    img = Image.new("RGB", (W * S, H * S), (126, 206, 255))
-    cv = Cv(img)
-    for j, col in enumerate([(150, 216, 255), (176, 226, 255), (204, 238, 255)]):
-        cv.rect(0, 430 + j * 110, W, H, col)
+    from paper import MODE
+    from gfx import vgrad
+    if MODE["flat"]:
+        img = vgrad(W * S, H * S, (92, 190, 255), (214, 242, 255))
+        cv = Cv(img)
+    else:
+        img = Image.new("RGB", (W * S, H * S), (126, 206, 255))
+        cv = Cv(img)
+        for j, col in enumerate([(150, 216, 255), (176, 226, 255), (204, 238, 255)]):
+            cv.rect(0, 430 + j * 110, W, H, col)
     L = new_layer()
     c = Cv(L)
     for r in range(14):

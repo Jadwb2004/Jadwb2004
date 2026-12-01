@@ -13,7 +13,7 @@ from scipy.signal import lfilter
 from dialogue import LINES, VOICES
 
 SR = 44100
-D = 60.0
+from timeline import DUR as D
 N = int(SR * D)
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -276,27 +276,38 @@ def sfx_track():
             y[seg] = resonator(n, F, 900)[seg]
         out[i0:i0 + L] += y * env * vol
 
-    sweep(4.3, 900, 200, 0.5, 0.3)          # shock sting
-    thud(4.45, 0.6)                          # bag hits floor
-    sweep(13.25, 1000, 250, 0.5, 0.3)
+    from timeline import old_to_new, LOCATION_CUTS
+
+    def at(t_old):  # effects are pinned to the animation; skipped if that moment was cut
+        return old_to_new(t_old)
+
+    for t_old, fn in ((4.3, lambda t: sweep(t, 900, 200, 0.5, 0.3)),   # shock sting
+                      (4.45, lambda t: thud(t, 0.6)),                    # bag hits the floor
+                      (13.25, lambda t: sweep(t, 1000, 250, 0.5, 0.3)),
+                      (26.25, lambda t: thud(t, 0.45)),                  # jump landing
+                      (33.3, lambda t: sweep(t, 520, 140, 0.45, 0.28))): # skid
+        t = at(t_old)
+        if t is not None:
+            fn(t)
     for k in range(10):                      # lentils scatter
-        sweep(12.2 + k * 0.05, 2400 + k * 90, 1200, 0.06, 0.12)
-    for k in range(6):
-        sweep(12.8 + k * 0.13, 1800, 2600, 0.05, 0.06)
-    for st in (9.85, 19.75, 31.75, 53.75):  # scene transitions
-        whoosh(st, 0.5, 0.3)
-    thud(26.25, 0.45)                        # jump landing
-    sweep(33.3, 520, 140, 0.45, 0.28)        # skid
-    for k in range(3):
-        sweep(47.5 + k * 1.2, 600, 1400, 0.35, 0.22)  # aha "ding"
-        sweep(47.5 + k * 1.2 + 0.05, 1200, 2800, 0.25, 0.12)
+        t = at(12.2 + k * 0.05)
+        if t is not None:
+            sweep(t, 2400 + k * 90, 1200, 0.06, 0.12)
+    for k in range(3):                       # aha "ding" as the bulbs light up
+        t = at(47.5 + k * 1.2)
+        if t is not None:
+            sweep(t, 600, 1400, 0.35, 0.22)
+            sweep(t + 0.05, 1200, 2800, 0.25, 0.12)
     for k in range(5):
-        sweep(54.4 + k * 0.4, 500 + k * 150, 900 + k * 150, 0.3, 0.22)
-    # footsteps during the chase
-    for k in range(int(11.5 * 7)):
-        st = 20.2 + k / 7
-        if st < 31.8:
-            thud(st, 0.12)
+        t = at(54.4 + k * 0.4)
+        if t is not None:
+            sweep(t, 500 + k * 150, 900 + k * 150, 0.3, 0.22)
+    for st in LOCATION_CUTS:                 # scene transitions
+        whoosh(st - 0.25, 0.5, 0.3)
+    st = 11.1                                # footsteps during the chase
+    while st < 15.9:
+        thud(st, 0.12)
+        st += 1 / 7.5
     return out
 
 
