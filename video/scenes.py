@@ -1,6 +1,12 @@
-import math, random
+import math, os, random
 from gfx import *
 from bg import Street, build_interior, HORIZON
+
+# STYLE=paper (default): paper cut-out, stop-motion on twos.  STYLE=clay: the earlier shaded look.
+STYLE = os.environ.get("STYLE", "paper")
+if STYLE == "paper":
+    from paper import *
+    from paper_bg import Street, build_interior, HORIZON
 
 FPS = 24
 SI = 1.12  # interior character scale
@@ -211,6 +217,8 @@ def scene_interior(t):
     if True:
         hb = (wif["hands"][0][0] + wif["hands"][1][0]) / 2
         hyb = (wif["hands"][0][1] + wif["hands"][1][1]) / 2
+        if hyb < wif["head"][1] + 40:  # arms thrown up: bowl goes above her head, not over her face
+            hyb = wif["head"][1] - wif["hr"][1] * 1.7
         bowl(cv, hb + 14, hyb + 8, 0.62, full=(t < 12.4))
     # stranger
     sp_x = st_x + st_jit
@@ -341,10 +349,10 @@ def scene_chase(t):
         shadow(cv, hxx, GY, 120 - jump * 0.3)
     # speed lines
     rr = random.Random(int(t * 12))
-    for i in range(7):
-        y = rr.uniform(430, 1230)
+    for i in range(4):
+        y = rr.uniform(430, 900)
         x = rr.uniform(0, 720)
-        cv.line((x, y), (x + rr.uniform(80, 220), y), 4, (255, 255, 255))
+        cv.line((x, y), (x + rr.uniform(80, 200), y), 2.5, (255, 255, 255))
     if 9.8 <= t3 < 10.8:
         exclaim(cv, hxx - 60, 780, 56, 9.8, t, "!")
     return cv.img
@@ -557,7 +565,16 @@ def iris_wipe(img, t):
 
 def render_base(i):
     t = i / FPS
-    return iris_wipe(_render_base(t), t)
+    if STYLE != "paper":
+        return iris_wipe(_render_base(t), t)
+    # stop-motion: animation advances on twos (12 poses/s); captions & wipes stay at 24 fps
+    i2 = i - i % 2
+    key = (i2, _state.get("lip"))
+    if _state.get("base_key") != key:
+        begin_frame(i2)
+        _state["base"] = paper_grain(_render_base(i2 / FPS))
+        _state["base_key"] = key
+    return iris_wipe(_state["base"], t)
 
 
 def _render_base(t):
