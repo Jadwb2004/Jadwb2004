@@ -4,3 +4,4 @@ mix_*.wav
 lip_*.npz
 ai_clips/
 lebanese_proverb_ai_*.mp4
+_models/

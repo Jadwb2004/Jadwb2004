@@ -207,10 +207,12 @@ def load_recording(path, max_s):
 
 
 def find_recording(lang, lid):
-    for ext in ("wav", "mp3", "m4a", "ogg", "aac", "flac"):
-        p = os.path.join(HERE, "vo", lang, f"{lid}.{ext}")
-        if os.path.exists(p):
-            return p
+    # your own recordings win; then generated TTS (make_tts.py); else placeholder voice
+    for folder in ("vo", "vo_tts"):
+        for ext in ("wav", "mp3", "m4a", "ogg", "aac", "flac"):
+            p = os.path.join(HERE, folder, lang, f"{lid}.{ext}")
+            if os.path.exists(p):
+                return p
     return None
 
 
